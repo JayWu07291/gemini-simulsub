@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gemini SimulSub</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        width: 360px;
+        background: #0f131a;
+        color: #f1f5f9;
+        font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #1e293b;
+        color: #cbd5e1;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #64748b;
+      }
+      .dot[data-state="ready"] { background: #22c55e; }
+      .dot[data-state="connecting"],
+      .dot[data-state="rotating"],
+      .dot[data-state="reconnecting"] { background: #f59e0b; }
+      .dot[data-state="error"] { background: #ef4444; }
+      .section {
+        background: #161c26;
+        border: 1px solid #263042;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      .section-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .row + .row {
+        margin-top: 8px;
+      }
+      input[type="password"],
+      input[type="text"],
+      select,
+      textarea {
+        width: 100%;
+        background: #0d1118;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 7px;
+        padding: 7px 9px;
+        font-family: inherit;
+        font-size: 12px;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 54px;
+      }
+      button {
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f8fafc;
+        border-radius: 7px;
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        font-family: inherit;
+      }
+      button:hover:not(:disabled) {
+        background: #2b3a52;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: #2563eb;
+        border-color: #3b82f6;
+        flex: 1;
+        padding: 9px 12px;
+        font-size: 13px;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: #1d4ed8;
+      }
+      .btn-stop {
+        background: #b91c1c;
+        border-color: #ef4444;
+      }
+      .btn-stop:hover:not(:disabled) {
+        background: #991b1b;
+      }
+      .btn-danger {
+        background: rgba(185, 28, 28, 0.22);
+        border-color: rgba(239, 68, 68, 0.55);
+        color: #fecaca;
+      }
+      .btn-danger:hover:not(:disabled) {
+        background: rgba(185, 28, 28, 0.42);
+      }
+      .hint {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 6px;
+        line-height: 1.45;
+      }
+      .key-badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(34, 197, 94, 0.14);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        color: #86efac;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .key-badge.empty {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.35);
+        color: #fde68a;
+      }
+      .msg {
+        font-size: 11px;
+        min-height: 16px;
+        color: #93c5fd;
+        margin-top: 6px;
+      }
+      .msg.err {
+        color: #fca5a5;
+      }
+      label.inline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      details summary {
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+      .slider-row {
+        display: grid;
+        grid-template-columns: 74px 1fr 40px;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        font-size: 12px;
+      }
+      .slider-val {
+        text-align: right;
+        font-size: 11px;
+        color: #cbd5e1;
+        font-variant-numeric: tabular-nums;
+      }
+      .field-label {
+        display: block;
+        font-size: 11px;
+        color: #94a3b8;
+        margin: 8px 0 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Gemini SimulSub</h1>
+      <span class="pill" id="statusPill">
+        <span class="dot" id="statusDot" data-state="idle"></span>
+        <span id="statusText">待命</span>
+      </span>
+    </header>
+
+    <div class="section">
+      <div class="row">
+        <button id="toggleStartBtn" class="btn-primary">開始目前分頁即時字幕</button>
+        <button id="openPipBtn" title="在獨立子母畫面視窗顯示字幕" disabled>PiP</button>
+      </div>
+      <div id="statusMsg" class="msg"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>Gemini API Key（僅存於本機瀏覽器）</span>
+      </div>
+      <div id="keyBadge" class="key-badge empty">
+        <span id="keyBadgeText">尚未設定 API Key</span>
+        <button id="deleteKeyBtn" class="btn-danger" style="padding: 3px 8px; font-size: 11px" disabled>
+          刪除 Key
+        </button>
+      </div>
+      <div class="row">
+        <input
+          id="apiKeyInput"
+          type="password"
+          placeholder="貼上 Gemini API Key（不會寫入系統環境變數或雲端）"
+          autocomplete="off"
+        />
+        <button id="saveKeyBtn">儲存</button>
+      </div>
+      <div class="hint">
+        僅存放於 Chrome 本機 <code>chrome.storage.local</code>（不啟用雲端同步）。重開機不需重填；按下「刪除 Key」即立即停止連線並徹底清除。
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>Gemini Live 模型與語言</span>
+        <button id="refreshModelsBtn" style="padding: 3px 8px; font-size: 11px">重新整理模型</button>
+      </div>
+      <div class="row">
+        <select id="modelSelect"></select>
+      </div>
+      <div class="row">
+        <input id="customModelInput" type="text" placeholder="或輸入自訂模型 ID（選填，留空則用上方選擇）" />
+      </div>
+      <div class="row">
+        <select id="targetLangSelect" title="目標字幕語言">
+          <option value="zh-TW">目標：繁體中文 (zh-TW)</option>
+          <option value="zh-CN">目標：簡體中文 (zh-CN)</option>
+          <option value="en">目標：English (en)</option>
+          <option value="ja">目標：日本語 (ja)</option>
+          <option value="ko">目標：한국어 (ko)</option>
+        </select>
+        <select id="sourceHintSelect" title="直播主要語言提示">
+          <option value="Japanese">來源提示：日文 (直播)</option>
+          <option value="">來源提示：自動偵測</option>
+          <option value="English">來源提示：英文</option>
+          <option value="Korean">來源提示：韓文</option>
+        </select>
+      </div>
+      <div class="row" style="justify-content: space-between; margin-top: 10px">
+        <label class="inline">
+          <input id="bilingualCheck" type="checkbox" checked />
+          雙語顯示（原文 + 譯文）
+        </label>
+      </div>
+      <div class="slider-row">
+        <span>字體大小</span>
+        <input id="fontSizeRange" type="range" min="14" max="36" step="1" value="20" />
+        <span id="fontSizeLabel" class="slider-val">20px</span>
+      </div>
+      <div class="slider-row">
+        <span>背景透明度</span>
+        <input id="opacityRange" type="range" min="0" max="100" step="5" value="45" />
+        <span id="opacityLabel" class="slider-val">45%</span>
+      </div>
+      <div class="row" style="justify-content: space-between; margin-top: 10px">
+        <label class="inline" title="鎖定後字幕完全滑鼠穿透，不遮擋影片點擊">
+          <input id="lockOverlayCheck" type="checkbox" checked />
+          鎖定字幕（無感滑鼠穿透）
+        </label>
+        <button id="resetPosBtn" style="padding: 4px 8px; font-size: 11px">重設底部置中</button>
+      </div>
+      <div class="hint">
+        支援真全螢幕 Top Layer 置頂；調成 0% 可完全去底框，取消鎖定即可拖曳字幕位置、調寬或開獨立 PiP 視窗。
+      </div>
+    </div>
+
+    <div class="section">
+      <details>
+        <summary>詞彙表與翻譯風格（日文直播推薦）</summary>
+        <label class="field-label" for="glossaryInput">詞彙表（每行一筆，例如 <code>草 = 笑死</code> 或 <code>推し -> 主推</code>）</label>
+        <textarea
+          id="glossaryInput"
+          placeholder="ホロライブ = Hololive&#10;草 = 笑死&#10;スパチャ = SC"
+        ></textarea>
+        <label class="field-label" for="styleInput">翻譯語氣與風格提示</label>
+        <textarea id="styleInput"></textarea>
+        <div class="row" style="margin-top: 8px; justify-content: flex-end">
+          <button id="saveAdvancedBtn">儲存詞彙與風格</button>
+        </div>
+      </details>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

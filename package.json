@@ -1,0 +1,27 @@
+{
+  "name": "gemini-simulsub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "tsx tests/e2e/mv3-fault-injection.ts",
+    "exp:probe": "tsx experiments/probe-models.ts",
+    "exp:record": "tsx experiments/record-trace.ts",
+    "exp:replay": "tsx experiments/replay-eval.ts",
+    "exp:keepalive": "tsx experiments/keepalive-probe.ts",
+    "exp:dsp": "tsx experiments/verify-resampler.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}

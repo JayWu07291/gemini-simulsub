@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+traces/*.jsonl
+fixtures/local/
+*.log
+.DS_Store
+Thumbs.db
