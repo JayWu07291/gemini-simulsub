@@ -322,9 +322,18 @@ async function main(): Promise<void> {
     assert.deepEqual(afterDelete.keys, []);
     console.log("[PASS] API Key save, reload persistence, local-only isolation, and zero-residue delete verified");
 
-    // 3. Re-save fake API key + point wsBaseUrlOverride to our local RFC 6455 mock server
+    // 3. Re-save fake API key, create & save a switchable glossary preset in Popup, and point wsBaseUrlOverride to mock server
     await popupPage.fill("#apiKeyInput", "TEST_LIVE_SESSION_KEY_1234");
     await popupPage.click("#saveKeyBtn");
+    await popupPage.click("#addGlossaryPresetBtn");
+    await popupPage.fill("#glossaryNameInput", "Livestream Slang");
+    await popupPage.fill("#glossaryInput", "草 = 笑死\nスパチャ = SC");
+    await popupPage.click("#saveAdvancedBtn");
+    await waitFor(async () => {
+      const stored = await popupPage.evaluate(async () => chrome.storage.local.get("settings"));
+      const settings = stored.settings as { glossaryText?: string } | undefined;
+      return settings?.glossaryText?.includes("草 = 笑死") ? settings.glossaryText : null;
+    }, 5000, "custom glossary preset saved");
     await popupPage.evaluate(async (wsUrl) => {
       const stored = await chrome.storage.local.get("settings");
       const cur = (stored.settings ?? {}) as Record<string, unknown>;
@@ -332,7 +341,6 @@ async function main(): Promise<void> {
         settings: {
           ...cur,
           wsBaseUrlOverride: wsUrl,
-          glossaryText: "草 = 笑死",
           bilingual: true,
         },
       });

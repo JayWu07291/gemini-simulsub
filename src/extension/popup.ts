@@ -4,6 +4,12 @@
  */
 
 import type { LiveModelProfile } from "../core/model-registry.ts";
+import {
+  type GlossaryPreset,
+  NONE_GLOSSARY_PRESET_ID,
+  deleteGlossaryPreset,
+  upsertGlossaryPreset,
+} from "./glossary-presets.ts";
 import type {
   ExtMessage,
   ExtensionSettings,
@@ -41,12 +47,19 @@ const opacityRange = $<HTMLInputElement>("opacityRange");
 const opacityLabel = $<HTMLSpanElement>("opacityLabel");
 const lockOverlayCheck = $<HTMLInputElement>("lockOverlayCheck");
 const resetPosBtn = $<HTMLButtonElement>("resetPosBtn");
+const glossaryPresetSelect = $<HTMLSelectElement>("glossaryPresetSelect");
+const addGlossaryPresetBtn = $<HTMLButtonElement>("addGlossaryPresetBtn");
+const advancedDetails = $<HTMLDetailsElement>("advancedDetails");
+const glossaryNameInput = $<HTMLInputElement>("glossaryNameInput");
+const deleteGlossaryPresetBtn = $<HTMLButtonElement>("deleteGlossaryPresetBtn");
 const glossaryInput = $<HTMLTextAreaElement>("glossaryInput");
 const styleInput = $<HTMLTextAreaElement>("styleInput");
 const saveAdvancedBtn = $<HTMLButtonElement>("saveAdvancedBtn");
 
 let currentStatus: RuntimeStatus | null = null;
 let hasApiKey = false;
+let glossaryPresets: GlossaryPreset[] = [];
+let activeGlossaryPresetId = NONE_GLOSSARY_PRESET_ID;
 
 function showMessage(text: string, isError = false): void {
   statusMsg.textContent = text;
@@ -77,6 +90,31 @@ function renderModels(models: readonly LiveModelProfile[], selectedId: string): 
   }
   if (models.some((m) => m.id === selectedId)) {
     modelSelect.value = selectedId;
+  }
+}
+
+function renderGlossaryPresets(presets: readonly GlossaryPreset[], selectedId: string): void {
+  glossaryPresets = [...presets];
+  activeGlossaryPresetId = selectedId;
+
+  glossaryPresetSelect.replaceChildren();
+  for (const p of glossaryPresets) {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.name;
+    glossaryPresetSelect.append(opt);
+  }
+
+  const active = glossaryPresets.find((p) => p.id === activeGlossaryPresetId) ?? glossaryPresets[0];
+  if (active) {
+    activeGlossaryPresetId = active.id;
+    glossaryPresetSelect.value = active.id;
+    const isNone = active.id === NONE_GLOSSARY_PRESET_ID;
+    glossaryNameInput.value = active.name;
+    glossaryNameInput.disabled = isNone;
+    glossaryInput.value = active.content;
+    glossaryInput.disabled = isNone;
+    deleteGlossaryPresetBtn.disabled = isNone;
   }
 }
 
@@ -137,7 +175,7 @@ async function hydrate(): Promise<void> {
   opacityRange.value = String(opacityPct);
   opacityLabel.textContent = `${opacityPct}%`;
   lockOverlayCheck.checked = resp.settings.overlayLocked;
-  glossaryInput.value = resp.settings.glossaryText;
+  renderGlossaryPresets(resp.settings.glossaryPresets, resp.settings.activeGlossaryPresetId);
   styleInput.value = resp.settings.styleInstruction;
   renderStatus(resp.status);
 }
@@ -209,6 +247,14 @@ toggleStartBtn.addEventListener("click", async () => {
         showMessage("請先輸入並儲存 Gemini API Key。", true);
         return;
       }
+      const updatedPresets =
+        activeGlossaryPresetId === NONE_GLOSSARY_PRESET_ID
+          ? glossaryPresets
+          : upsertGlossaryPreset(glossaryPresets, {
+              id: activeGlossaryPresetId,
+              name: glossaryNameInput.value,
+              content: glossaryInput.value,
+            });
       await persistSettings({
         modelId: modelSelect.value,
         customModelId: customModelInput.value.trim(),
@@ -218,7 +264,8 @@ toggleStartBtn.addEventListener("click", async () => {
         fontSizePx: Number(fontSizeRange.value),
         overlayOpacity: Number(opacityRange.value) / 100,
         overlayLocked: lockOverlayCheck.checked,
-        glossaryText: glossaryInput.value,
+        glossaryPresets: updatedPresets,
+        activeGlossaryPresetId,
         styleInstruction: styleInput.value,
       });
       showMessage("正在啟動分頁音訊擷取與 Gemini Live 連線…");
@@ -277,9 +324,63 @@ resetPosBtn.addEventListener("click", async () => {
   await sendMsg({ type: "POPUP_RESET_OVERLAY_POSITION" });
   showMessage("字幕位置已重設為底部置中。");
 });
-saveAdvancedBtn.addEventListener("click", async () => {
+glossaryPresetSelect.addEventListener("change", async () => {
+  const nextId = glossaryPresetSelect.value;
+  renderGlossaryPresets(glossaryPresets, nextId);
   await persistSettings({
-    glossaryText: glossaryInput.value,
+    glossaryPresets,
+    activeGlossaryPresetId: nextId,
+  });
+  const chosen = glossaryPresets.find((p) => p.id === nextId);
+  showMessage(
+    currentStatus?.active
+      ? `已切換詞彙表「${chosen?.name ?? ""}」（重新啟動字幕連線後生效）。`
+      : `已切換詞彙表「${chosen?.name ?? ""}」。`,
+  );
+});
+
+addGlossaryPresetBtn.addEventListener("click", async () => {
+  const newId = `custom-${Date.now()}`;
+  const nextPresets = upsertGlossaryPreset(glossaryPresets, {
+    id: newId,
+    name: `自訂詞彙表 ${glossaryPresets.length}`,
+    content: "",
+  });
+  renderGlossaryPresets(nextPresets, newId);
+  advancedDetails.open = true;
+  glossaryNameInput.focus();
+  glossaryNameInput.select();
+  await persistSettings({
+    glossaryPresets: nextPresets,
+    activeGlossaryPresetId: newId,
+  });
+  showMessage("已新增詞彙表，請填寫名稱與內容後按「儲存詞彙與風格」。");
+});
+
+deleteGlossaryPresetBtn.addEventListener("click", async () => {
+  if (activeGlossaryPresetId === NONE_GLOSSARY_PRESET_ID) return;
+  const result = deleteGlossaryPreset(glossaryPresets, activeGlossaryPresetId);
+  renderGlossaryPresets(result.glossaryPresets, result.activeGlossaryPresetId);
+  await persistSettings({
+    glossaryPresets: result.glossaryPresets,
+    activeGlossaryPresetId: result.activeGlossaryPresetId,
+  });
+  showMessage("已刪除該組詞彙表，並切回「不使用詞彙表」。");
+});
+
+saveAdvancedBtn.addEventListener("click", async () => {
+  const nextPresets =
+    activeGlossaryPresetId === NONE_GLOSSARY_PRESET_ID
+      ? glossaryPresets
+      : upsertGlossaryPreset(glossaryPresets, {
+          id: activeGlossaryPresetId,
+          name: glossaryNameInput.value,
+          content: glossaryInput.value,
+        });
+  renderGlossaryPresets(nextPresets, activeGlossaryPresetId);
+  await persistSettings({
+    glossaryPresets: nextPresets,
+    activeGlossaryPresetId,
     styleInstruction: styleInput.value,
   });
   showMessage("詞彙表與翻譯風格已儲存（下次啟動連線生效）。");

@@ -300,12 +300,24 @@
     </div>
 
     <div class="section">
-      <details>
-        <summary>詞彙表與翻譯風格（日文直播推薦）</summary>
-        <label class="field-label" for="glossaryInput">詞彙表（每行一筆，例如 <code>草 = 笑死</code> 或 <code>推し -> 主推</code>）</label>
+      <div class="section-title">
+        <span>詞彙表快速切換</span>
+      </div>
+      <div class="row">
+        <select id="glossaryPresetSelect" title="選擇目前直播使用的詞彙表"></select>
+        <button id="addGlossaryPresetBtn" style="padding: 6px 9px; font-size: 11px">+ 新增</button>
+      </div>
+      <details id="advancedDetails" style="margin-top: 8px">
+        <summary>編輯詞彙表內容與翻譯風格</summary>
+        <div class="row" style="margin-top: 8px">
+          <input id="glossaryNameInput" type="text" placeholder="詞彙表名稱（例如：遊戲實況 / 廣播）" />
+          <button id="deleteGlossaryPresetBtn" class="btn-danger" style="padding: 6px 9px; font-size: 11px">刪除</button>
+        </div>
+        <label class="field-label" for="glossaryInput">詞彙表（每行一筆，支援 <code>假名 / 漢字 = 中文</code>）</label>
         <textarea
           id="glossaryInput"
-          placeholder="ホロライブ = Hololive&#10;草 = 笑死&#10;スパチャ = SC"
+          style="min-height: 92px"
+          placeholder="草 = 笑死&#10;スパチャ = SC"
         ></textarea>
         <label class="field-label" for="styleInput">翻譯語氣與風格提示</label>
         <textarea id="styleInput"></textarea>

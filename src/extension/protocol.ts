@@ -13,6 +13,12 @@ import {
   type LiveModelProfile,
 } from "../core/model-registry.ts";
 
+import {
+  DEFAULT_GLOSSARY_PRESETS,
+  type GlossaryPreset,
+  NONE_GLOSSARY_PRESET_ID,
+} from "./glossary-presets.ts";
+
 export const API_KEY_STORAGE_KEY = "apiKey";
 export const SETTINGS_STORAGE_KEY = "settings";
 
@@ -23,6 +29,8 @@ export interface ExtensionSettings {
   sourceLanguageHint: string;
   bilingual: boolean;
   glossaryText: string;
+  glossaryPresets: GlossaryPreset[];
+  activeGlossaryPresetId: string;
   styleInstruction: string;
   fontSizePx: number;
   overlayOpacity: number;
@@ -39,6 +47,8 @@ export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
   sourceLanguageHint: "Japanese",
   bilingual: true,
   glossaryText: "",
+  glossaryPresets: DEFAULT_GLOSSARY_PRESETS.map((p) => ({ ...p })),
+  activeGlossaryPresetId: NONE_GLOSSARY_PRESET_ID,
   styleInstruction: DEFAULT_JA_LIVESTREAM_STYLE,
   fontSizePx: 20,
   overlayOpacity: 0.45,

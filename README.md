@@ -34,7 +34,7 @@ No backend server. No account registration. Zero UI clutter over your video.
   - **Automatic Resampling**: Pure-TypeScript Kaiser-windowed polyphase FIR resampler automatically handles 44.1 kHz, 48 kHz, 96 kHz, or any browser audio rate → 16 kHz Int16 PCM (**> 83 dB** aliasing suppression, **~0.006 ms** per 128-sample AudioWorklet quantum) while keeping local tab playback pass-through active.
   - **Zero-Drop `GoAway` Rotation**: Make-before-break standby WebSocket rotation using `sessionResumptionUpdate` handles ensures continuous sessions past the ~10-minute socket lifetime without losing in-flight utterances.
   - **Sparse Silence Keepalive**: Sends minimal 100 ms silence frames every 45 seconds during pauses to stay alive past Gemini Live's 120-second inactivity timeout without paying continuous audio cost.
-- **Future-Proof Gemini Live Model Support**: Works with dedicated Live Translate models (e.g., `gemini-4-live-translate`) and general Gemini Live audio models (`gemini-2.5-flash-native-audio-*`), with live `models.list` refresh, custom model ID input, glossary/style prompts, and automatic setup-field degradation.
+- **Future-Proof Gemini Live Model Support**: Works with dedicated Live Translate models (e.g., `gemini-4-live-translate`) and general Gemini Live audio models (`gemini-2.5-flash-native-audio-*`), with live `models.list` refresh, custom model ID input, switchable glossary presets & style prompts, and automatic setup-field degradation.
 
 ---
 

@@ -10,6 +10,7 @@ import {
   type ApiModelListItem,
   mergeDiscoveredBidiModels,
 } from "../core/model-registry.ts";
+import { normalizeGlossaryState } from "./glossary-presets.ts";
 import {
   API_KEY_STORAGE_KEY,
   DEFAULT_EXTENSION_SETTINGS,
@@ -64,17 +65,35 @@ async function restoreAllManagedFullscreenWindows(): Promise<void> {
 async function loadSettings(): Promise<ExtensionSettings> {
   const stored = await chrome.storage.local.get(SETTINGS_STORAGE_KEY);
   const partial = (stored[SETTINGS_STORAGE_KEY] ?? {}) as Partial<ExtensionSettings>;
+  const glossary = normalizeGlossaryState({
+    glossaryPresets: partial.glossaryPresets,
+    activeGlossaryPresetId: partial.activeGlossaryPresetId,
+    legacyGlossaryText: partial.glossaryText,
+  });
   return {
     ...DEFAULT_EXTENSION_SETTINGS,
     ...partial,
+    glossaryPresets: glossary.glossaryPresets,
+    activeGlossaryPresetId: glossary.activeGlossaryPresetId,
+    glossaryText: partial.glossaryPresets ? glossary.glossaryText : (partial.glossaryText ?? glossary.glossaryText),
   };
 }
 
 async function saveSettings(patch: Partial<ExtensionSettings>): Promise<ExtensionSettings> {
   const current = await loadSettings();
-  const next: ExtensionSettings = { ...current, ...patch };
-  await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: next });
-  return next;
+  const merged: ExtensionSettings = { ...current, ...patch };
+  // Keep glossaryText synced with activeGlossaryPresetId whenever presets or active ID change
+  if (patch.glossaryPresets !== undefined || patch.activeGlossaryPresetId !== undefined) {
+    const normalized = normalizeGlossaryState({
+      glossaryPresets: merged.glossaryPresets,
+      activeGlossaryPresetId: merged.activeGlossaryPresetId,
+    });
+    merged.glossaryPresets = normalized.glossaryPresets;
+    merged.activeGlossaryPresetId = normalized.activeGlossaryPresetId;
+    merged.glossaryText = normalized.glossaryText;
+  }
+  await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: merged });
+  return merged;
 }
 
 async function loadApiKey(): Promise<string> {

@@ -94,7 +94,9 @@ export function buildSystemInstructionText(options: InstructionOptions): string 
 
   if (glossary.length > 0) {
     const rows = glossary.map((g) => `- ${g.source} => ${g.target}`).join("\n");
-    sections.push(`Glossary (prefer these exact target terms):\n${rows}`);
+    sections.push(
+      `Glossary (use the exact target form for each term; keep nicknames/abbreviations short as listed and do NOT expand them into full names):\n${rows}`,
+    );
   }
 
   if (sections.length === 0) return undefined;
